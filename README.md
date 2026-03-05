@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Conversor de Facturas WooCommerce
 
-## Getting Started
+Exporta pedidos de WooCommerce filtrados por fecha y estado a la plantilla Excel de importación de facturas.
 
-First, run the development server:
+## Configuración local
+
+1. Copia el archivo de ejemplo de variables de entorno:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.local.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Edita `.env.local` con tus credenciales:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+WC_URL=https://tutienda.es
+WC_CONSUMER_KEY=ck_...
+WC_CONSUMER_SECRET=cs_...
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> Genera las claves en **WooCommerce → Ajustes → Avanzado → REST API** (permisos de solo lectura son suficientes).
 
-## Learn More
+3. Instala dependencias y arranca:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. Abre [http://localhost:3000](http://localhost:3000)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Despliegue en Vercel
 
-## Deploy on Vercel
+1. Sube la carpeta `app/` a un repositorio de GitHub.
+2. Importa el proyecto en [vercel.com](https://vercel.com).
+3. En la configuración del proyecto, añade las variables de entorno:
+   - `WC_URL`
+   - `WC_CONSUMER_KEY`
+   - `WC_CONSUMER_SECRET`
+4. Despliega.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Uso
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Selecciona el **rango de fechas** y el **estado** de los pedidos.
+- Ajusta la **serie** si es necesario (por defecto `W-S{AÑO}`).
+- Pulsa **Convertir y descargar Excel**.
+- El archivo `.xlsx` se descargará listo para importar.

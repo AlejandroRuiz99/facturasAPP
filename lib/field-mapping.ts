@@ -24,6 +24,86 @@ const INVOICE_NUMBER_KEYS = [
   "_wc_invoice_number",
 ];
 
+const SPANISH_REGION_NAMES =
+  typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["es"], { type: "region" })
+    : null;
+
+const TITLE_CASE_EXCEPTIONS = new Set([
+  "a",
+  "al",
+  "da",
+  "das",
+  "de",
+  "del",
+  "do",
+  "dos",
+  "e",
+  "el",
+  "i",
+  "la",
+  "las",
+  "los",
+  "o",
+  "u",
+  "y",
+]);
+
+const SPAIN_PROVINCE_NAMES: Record<string, string> = {
+  A: "Alicante",
+  AB: "Albacete",
+  AL: "Almería",
+  AV: "Ávila",
+  B: "Barcelona",
+  BA: "Badajoz",
+  BI: "Bizkaia",
+  BU: "Burgos",
+  C: "A Coruña",
+  CA: "Cádiz",
+  CC: "Cáceres",
+  CE: "Ceuta",
+  CR: "Ciudad Real",
+  CS: "Castellón",
+  CO: "Córdoba",
+  CU: "Cuenca",
+  GC: "Las Palmas",
+  GI: "Girona",
+  GR: "Granada",
+  GU: "Guadalajara",
+  H: "Huelva",
+  HU: "Huesca",
+  J: "Jaén",
+  L: "Lleida",
+  LE: "León",
+  LO: "La Rioja",
+  LU: "Lugo",
+  M: "Madrid",
+  MA: "Málaga",
+  ML: "Melilla",
+  MU: "Murcia",
+  NA: "Navarra",
+  O: "Asturias",
+  OR: "Ourense",
+  P: "Palencia",
+  PM: "Islas Baleares",
+  PO: "Pontevedra",
+  S: "Cantabria",
+  SA: "Salamanca",
+  SE: "Sevilla",
+  SG: "Segovia",
+  SO: "Soria",
+  SS: "Gipuzkoa",
+  T: "Tarragona",
+  TE: "Teruel",
+  TF: "Santa Cruz de Tenerife",
+  TO: "Toledo",
+  V: "Valencia",
+  VA: "Valladolid",
+  VI: "Araba",
+  Z: "Zaragoza",
+  ZA: "Zamora",
+};
+
 function findMetaValue(metaData: WCMetaData[], keys: string[]): string {
   for (const key of keys) {
     const entry = metaData.find((m) => m.key === key);
@@ -41,7 +121,7 @@ function findMetaValue(metaData: WCMetaData[], keys: string[]): string {
 }
 
 export interface TemplateRow {
-  // Column order matches the Excel template (47 columns)
+  // Column order matches the Excel template (46 columns)
   NUMERO_FACTURA: string | number;
   ANO: string | number;
   USUARIO_FACT: string;
@@ -83,7 +163,6 @@ export interface TemplateRow {
   NOTAS4: string;
   NOTAS5: string;
   NOTAS6: string;
-  FORMA_COBRO: string;
   FRECUENCIA: string;
   N_COBROS: string;
   FECHA_PRIMER_VENCIMIENTO: string;
@@ -134,7 +213,6 @@ function emptyRow(): TemplateRow {
     NOTAS4: "",
     NOTAS5: "",
     NOTAS6: "",
-    FORMA_COBRO: "",
     FRECUENCIA: "",
     N_COBROS: "",
     FECHA_PRIMER_VENCIMIENTO: "",
@@ -162,6 +240,58 @@ function getAddress(order: WCOrder): string {
     return `${address_1}, ${address_2}`.trim();
   }
   return address_1?.trim() ?? "";
+}
+
+function toTitleCase(value: string): string {
+  return value
+    .trim()
+    .replace(/[_]+/g, " ")
+    .split(/\s+/)
+    .map((word, wordIndex) =>
+      word
+        .split("-")
+        .map((part, partIndex) => {
+          const normalized = part.toLocaleLowerCase("es");
+          if (
+            (wordIndex > 0 || partIndex > 0) &&
+            TITLE_CASE_EXCEPTIONS.has(normalized)
+          ) {
+            return normalized;
+          }
+
+          return normalized.charAt(0).toLocaleUpperCase("es") + normalized.slice(1);
+        })
+        .join("-")
+    )
+    .join(" ");
+}
+
+function formatCountry(country: string): string {
+  const normalized = country.trim();
+  if (!normalized) return "";
+
+  if (/^[A-Za-z]{2}$/.test(normalized)) {
+    const countryName = SPANISH_REGION_NAMES?.of(normalized.toUpperCase());
+    if (countryName) {
+      return toTitleCase(countryName);
+    }
+  }
+
+  return toTitleCase(normalized);
+}
+
+function formatProvince(state: string, country: string): string {
+  const normalizedState = state.trim();
+  if (!normalizedState) return "";
+
+  const normalizedCountry = country.trim().toUpperCase();
+  if (normalizedCountry === "ES") {
+    const provinceName =
+      SPAIN_PROVINCE_NAMES[normalizedState.toUpperCase()] ?? normalizedState;
+    return toTitleCase(provinceName);
+  }
+
+  return toTitleCase(normalizedState);
 }
 
 function getInvoiceNumber(order: WCOrder): string {
@@ -219,10 +349,12 @@ export function mapOrdersToRows(
         row.DIRECCION = address;
         row.POBLACION = order.billing.city ?? "";
         row.C_POSTAL = order.billing.postcode ?? "";
-        row.PROVINCIA = order.billing.state ?? "";
-        row.PAIS = order.billing.country ?? "";
+        row.PROVINCIA = formatProvince(
+          order.billing.state ?? "",
+          order.billing.country ?? ""
+        );
+        row.PAIS = formatCountry(order.billing.country ?? "");
         row.NOTAS = note;
-        row.FORMA_COBRO = order.payment_method_title ?? "";
       } else {
         // Repeat SERIE on continuation rows (required by the template format)
         row.SERIE = serie;
@@ -255,10 +387,12 @@ export function mapOrdersToRows(
       row.DIRECCION = address;
       row.POBLACION = order.billing.city ?? "";
       row.C_POSTAL = order.billing.postcode ?? "";
-      row.PROVINCIA = order.billing.state ?? "";
-      row.PAIS = order.billing.country ?? "";
+      row.PROVINCIA = formatProvince(
+        order.billing.state ?? "",
+        order.billing.country ?? ""
+      );
+      row.PAIS = formatCountry(order.billing.country ?? "");
       row.NOTAS = note;
-      row.FORMA_COBRO = order.payment_method_title ?? "";
       rows.push(row);
     }
   }

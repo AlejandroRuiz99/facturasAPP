@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { TemplateRow } from "./field-mapping";
 
-// Column headers in exact order as the template (47 columns)
+// Column headers in exact order as the template (46 columns)
 export const TEMPLATE_HEADERS = [
   "NÚMERO FACTURA",
   "AÑO",
@@ -44,7 +44,6 @@ export const TEMPLATE_HEADERS = [
   "NOTAS4",
   "NOTAS5",
   "NOTAS6",
-  "FORMA DE COBRO",
   "FRECUENCIA",
   "Nº COBROS",
   "FECHA 1er VENCIMIENTO",
@@ -95,7 +94,6 @@ function rowToArray(row: TemplateRow): (string | number | Date)[] {
     row.NOTAS4,
     row.NOTAS5,
     row.NOTAS6,
-    row.FORMA_COBRO,
     row.FRECUENCIA,
     row.N_COBROS,
     row.FECHA_PRIMER_VENCIMIENTO,
